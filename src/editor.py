@@ -122,9 +122,10 @@ class TranscriptEditor:
         )
         messages = [{"role": "system", "content": SYSTEM_PROMPT}, *FEW_SHOT,
                     {"role": "user", "content": user}]
-        ids = self._tok.apply_chat_template(
-            messages, add_generation_prompt=True, return_tensors="pt"
-        ).to(self._model.device)
+        prompt = self._tok.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        ids = self._tok(prompt, return_tensors="pt").input_ids.to(self._model.device)
         with torch.inference_mode():
             out = self._model.generate(
                 ids, max_new_tokens=self.max_new_tokens, do_sample=False,
@@ -145,7 +146,11 @@ class TranscriptEditor:
         try:
             raw = self._generate(self.transcript, LANG_NAMES.get(language, language), utterance)
             parsed = parse_llm_output(raw)
+            if parsed is None:
+                print(f"[editor] could not parse LLM output: {raw!r}")
         except Exception as exc:  # never break a live session
+            import traceback
+            traceback.print_exc()
             print(f"[editor] generation failed: {exc}")
             parsed = None
         if parsed is None:
