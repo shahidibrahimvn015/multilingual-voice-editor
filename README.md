@@ -1,6 +1,6 @@
 # Multilingual Voice Transcription & Live Voice Editing (Colab T4)
 
-English, Hindi, Gujarati and Malayalam dictation with contextual voice editing
+English, Hindi, Gujarati, Malayalam and Hinglish dictation with contextual voice editing
 (no wake word). Each push-to-talk clip is transcribed, then Qwen2.5-7B-Instruct (4-bit)
 decides whether it is dictation (append) or an edit command ("change X to Y",
 "delete the last sentence", ...), in any of the four languages, keeping native scripts.

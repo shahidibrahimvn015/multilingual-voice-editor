@@ -161,11 +161,23 @@ class ColabASREngine:
 
         Hindi/Gujarati/Malayalam lock uses IndicConformer; English lock uses Whisper.
         """
-        if language is not None and language not in SUPPORTED_LANGS:
+        if language is not None and language not in SUPPORTED_LANGS + ("hinglish",):
             raise ValueError(f"Unsupported language: {language}")
         audio = self.load_audio(audio_path)
         if self.is_silent(audio):
             return ASRResult("", "", "none")
+        if language == "hinglish":
+            # Whisper in Hindi mode copes best with code-mixed speech; the editor LLM
+            # then rewrites the text into Roman-script Hinglish.
+            try:
+                with torch.inference_mode():
+                    res = self._whisper_transcribe(audio, "hi")
+            finally:
+                if self.device == "cuda":
+                    torch.cuda.empty_cache()
+            if res.text:
+                res.language = "hinglish"
+            return res
         try:
             with torch.inference_mode():
                 if language in INDIC_LANGS:

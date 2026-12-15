@@ -10,7 +10,10 @@ import torch
 
 MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
 
-LANG_NAMES = {"en": "English", "hi": "Hindi", "gu": "Gujarati", "ml": "Malayalam"}
+LANG_NAMES = {
+    "en": "English", "hi": "Hindi", "gu": "Gujarati", "ml": "Malayalam",
+    "hinglish": "Hinglish",
+}
 
 SYSTEM_PROMPT = """You are the editing engine of a live voice-dictation app.
 Input (JSON): current_transcript, language (language of the speech), new_utterance.
@@ -20,13 +23,15 @@ Decide the intent of new_utterance:
 Rules:
 - Always write text in the native script of its language: English->Latin, Hindi->Devanagari, Gujarati->Gujarati script, Malayalam->Malayalam script. Never transliterate into Latin.
 - An edit command may be given in English while the transcript is in another language; keep the transcript's own language and script, translating inserted words into it if needed.
+- Hinglish is the exception: it is Hindi mixed with English written entirely in ROMAN script (e.g. "kal meeting 6 baje hai"). The input text may arrive in Devanagari; rewrite it in natural Roman-script Hinglish, keeping English words with normal English spelling. Edit commands may also be Hinglish (e.g. "isko 6 baje kar do", "last wala sentence delete karo").
 - Never include the edit command itself in the transcript.
 - Return ONLY a JSON object: {"intent": "append" | "edit", "transcript": "<full updated transcript>"}"""
 
 
 def _ex(current: str, lang: str, utt: str, intent: str, out: str) -> list[dict[str, str]]:
     user = json.dumps(
-        {"current_transcript": current, "language": lang, "new_utterance": utt}, ensure_ascii=False
+        {"current_transcript": current, "language": LANG_NAMES[lang], "new_utterance": utt},
+        ensure_ascii=False,
     )
     asst = json.dumps({"intent": intent, "transcript": out}, ensure_ascii=False)
     return [{"role": "user", "content": user}, {"role": "assistant", "content": asst}]
@@ -47,6 +52,13 @@ FEW_SHOT: list[dict[str, str]] = [
     *_ex("હું કાલે અમદાવાદ જઈશ.", "en", "change Ahmedabad to Surat", "edit", "હું કાલે સુરત જઈશ."),
     *_ex("ഞാൻ നാളെ കൊച്ചിയിൽ പോകും.", "ml", "അവസാനത്തെ വാചകം ഒഴിവാക്കൂ", "edit", ""),
     *_ex("", "ml", "ഉം ഇന്ന് നല്ല മഴയാണ്", "append", "ഇന്ന് നല്ല മഴയാണ്."),
+    *_ex("", "hinglish", "मैं कल ऑफिस में मीटिंग के लिए जा रहा हूँ", "append",
+         "Main kal office mein meeting ke liye ja raha hoon."),
+    *_ex("Main kal office mein meeting ke liye ja raha hoon.", "hinglish",
+         "nahi meeting ko presentation kar do", "edit",
+         "Main kal office mein presentation ke liye ja raha hoon."),
+    *_ex("Aaj mausam accha hai. Hum bahar chalenge.", "hinglish",
+         "last wala sentence delete karo", "edit", "Aaj mausam accha hai."),
 ]
 
 

@@ -22,7 +22,7 @@ def parse_language_mode(mode: str | None) -> str | None:
     """'Hindi (hi)' -> 'hi'; 'Auto (...)' or None -> None."""
     if not mode:
         return None
-    m = re.search(r"\((en|hi|gu|ml)\)\s*$", mode)
+    m = re.search(r"\((en|hi|gu|ml|hinglish)\)\s*$", mode)
     return m.group(1) if m else None
 
 

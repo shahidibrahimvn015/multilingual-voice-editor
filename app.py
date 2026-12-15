@@ -12,6 +12,7 @@ LANGUAGES = [
     "Hindi (hi)",
     "Gujarati (gu)",
     "Malayalam (ml)",
+    "Hinglish (hinglish)",
 ]
 
 pipeline = VoiceAssistantPipeline()
