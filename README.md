@@ -21,3 +21,7 @@ decides whether it is dictation (append) or an edit command ("change X to Y",
 
 First launch downloads several GB of weights. The `Live Transcript` box is editable; manual
 changes are respected on the next utterance. Use **Undo Last Edit** / **Clear All** as needed.
+
+## Run on Kaggle (free GPU alternative)
+Upload `notebooks/run_on_kaggle.ipynb` to Kaggle (File → Import Notebook, or paste the GitHub URL).
+Set Accelerator to **GPU T4 ×2**, turn **Internet** on, then run all cells.
