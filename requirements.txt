@@ -1,0 +1,11 @@
+faster-whisper
+transformers
+accelerate
+bitsandbytes
+torch
+torchaudio
+onnxruntime-gpu==1.20.1
+gradio
+soundfile
+numpy
+huggingface_hub
