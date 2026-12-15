@@ -18,6 +18,23 @@ SILENCE_RMS = 0.003  # below this the clip is treated as silence
 INDIC_MODEL_ID = "ai4bharat/indic-conformer-600m-multilingual"
 
 
+SCRIPT_RANGES: dict[str, tuple[int, int]] = {
+    "hi": (0x0900, 0x097F),  # Devanagari
+    "gu": (0x0A80, 0x0AFF),  # Gujarati
+    "ml": (0x0D00, 0x0D7F),  # Malayalam
+}
+
+
+def script_matches(text: str, language: str) -> bool:
+    """True if most letters in `text` belong to the native script of `language`."""
+    if language == "en":
+        letters = [c for c in text if c.isalpha()]
+        return not letters or sum(c.isascii() for c in letters) / len(letters) > 0.8
+    lo, hi = SCRIPT_RANGES[language]
+    letters = [c for c in text if c.isalpha()]
+    return not letters or sum(lo <= ord(c) <= hi for c in letters) / len(letters) > 0.6
+
+
 def _preload_cuda12_libs() -> None:
     """Make pip-installed CUDA 12 libs (cuBLAS, cuDNN 9) visible to CTranslate2.
 
@@ -156,7 +173,15 @@ class ColabASREngine:
                     except Exception as exc:  # gated/missing model -> degrade gracefully
                         print(f"[asr] IndicConformer failed ({exc}); falling back to Whisper.")
                         return self._whisper_transcribe(audio, language)
-                return self._whisper_transcribe(audio, language)
+                result = self._whisper_transcribe(audio, language)
+                if (language is None and result.language in INDIC_LANGS
+                        and not script_matches(result.text, result.language)):
+                    # Whisper emitted the wrong script (common for Malayalam): retry with Indic model.
+                    try:
+                        return self._indic_transcribe(audio, result.language)
+                    except Exception as exc:
+                        print(f"[asr] script mismatch and IndicConformer failed: {exc}")
+                return result
         finally:
             if self.device == "cuda":
                 torch.cuda.empty_cache()
