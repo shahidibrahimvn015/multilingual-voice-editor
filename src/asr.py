@@ -60,6 +60,7 @@ class ASRResult:
     text: str
     language: str  # one of SUPPORTED_LANGS, or "" if nothing was heard
     engine: str  # "whisper" | "indic-conformer" | "none"
+    note: str = ""  # e.g. why a fallback happened
 
 
 class ColabASREngine:
@@ -171,8 +172,11 @@ class ColabASREngine:
                     try:
                         return self._indic_transcribe(audio, language)
                     except Exception as exc:  # gated/missing model -> degrade gracefully
-                        print(f"[asr] IndicConformer failed ({exc}); falling back to Whisper.")
-                        return self._whisper_transcribe(audio, language)
+                        msg = f"{type(exc).__name__}: {str(exc)[:300]}"
+                        print(f"[asr] IndicConformer failed ({msg}); falling back to Whisper.")
+                        fb = self._whisper_transcribe(audio, language)
+                        fb.note = f"IndicConformer FAILED -> Whisper fallback, result unreliable. {msg}"
+                        return fb
                 result = self._whisper_transcribe(audio, language)
                 if (language is None and result.language in INDIC_LANGS
                         and not script_matches(result.text, result.language)):

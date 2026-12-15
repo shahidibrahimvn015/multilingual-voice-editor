@@ -55,6 +55,8 @@ class VoiceAssistantPipeline:
             return PipelineResult("", "", "-", self.transcript, "No speech detected.")
         res = self.editor.apply(asr.text, asr.language)
         note = "" if res.parsed_ok else " (LLM output malformed; appended raw text)"
+        if asr.note:
+            note += f" [{asr.note}]"
         return PipelineResult(asr.text, asr.language, res.intent.upper(), res.transcript,
                               f"OK via {asr.engine}{note}")
 
