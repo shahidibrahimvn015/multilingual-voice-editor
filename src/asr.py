@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ctypes
 import gc
+import glob
+import os
 from dataclasses import dataclass
 
 import numpy as np
@@ -13,6 +16,26 @@ SUPPORTED_LANGS: tuple[str, ...] = ("en", "hi", "gu", "ml")
 INDIC_LANGS: frozenset[str] = frozenset({"hi", "gu", "ml"})
 SILENCE_RMS = 0.003  # below this the clip is treated as silence
 INDIC_MODEL_ID = "ai4bharat/indic-conformer-600m-multilingual"
+
+
+def _preload_cuda12_libs() -> None:
+    """Make pip-installed CUDA 12 libs (cuBLAS, cuDNN 9) visible to CTranslate2.
+
+    Needed on hosts (e.g. Kaggle) whose system CUDA lacks libcublas.so.12.
+    Install them with: pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
+    """
+    try:
+        import nvidia  # namespace package
+    except ImportError:
+        return
+    patterns = ("libcublasLt.so.12*", "libcublas.so.12*", "libcudnn.so.9*")
+    for root in list(getattr(nvidia, "__path__", [])):
+        for pat in patterns:
+            for path in sorted(glob.glob(os.path.join(root, "*", "lib", pat))):
+                try:
+                    ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
+                except OSError:
+                    pass
 
 
 @dataclass
@@ -69,6 +92,8 @@ class ColabASREngine:
     def load_whisper(self) -> None:
         if self._whisper is not None:
             return
+        if self.device == "cuda":
+            _preload_cuda12_libs()
         from faster_whisper import WhisperModel
 
         compute = "float16" if self.device == "cuda" else "int8"
