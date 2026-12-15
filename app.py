@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import gradio as gr
 
 from src.pipeline import VoiceAssistantPipeline
@@ -66,4 +68,7 @@ def build_ui() -> gr.Blocks:
 if __name__ == "__main__":
     print("Loading models (first run downloads several GB)...")
     pipeline.preload()
-    build_ui().queue().launch(share=True, debug=True)
+    # Public gradio.live link only when GRADIO_SHARE=1 (Colab/Kaggle). Default: local only.
+    share = os.environ.get("GRADIO_SHARE", "0") == "1"
+    port = int(os.environ.get("PORT", "7860"))
+    build_ui().queue().launch(share=share, server_name="127.0.0.1", server_port=port, debug=True)

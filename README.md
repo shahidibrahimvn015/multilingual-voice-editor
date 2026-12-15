@@ -22,6 +22,15 @@ decides whether it is dictation (append) or an edit command ("change X to Y",
 First launch downloads several GB of weights. The `Live Transcript` box is editable; manual
 changes are respected on the next utterance. Use **Undo Last Edit** / **Clear All** as needed.
 
+## Run on your own GPU server (e.g. over SSH / Tailscale)
+```bash
+git clone https://github.com/shahidibrahimvn015/multilingual-voice-editor && cd multilingual-voice-editor
+pip install -r requirements.txt
+python app.py            # serves on 127.0.0.1:7860 only (no public link)
+```
+From your laptop: `ssh -L 7860:localhost:7860 user@server`, then open `http://localhost:7860`
+(localhost keeps browser mic access working). Set `GRADIO_SHARE=1` only if you want a public link.
+
 ## Run on Kaggle (free GPU alternative)
 Upload `notebooks/run_on_kaggle.ipynb` to Kaggle (File → Import Notebook, or paste the GitHub URL).
 Set Accelerator to **GPU T4 ×2**, turn **Internet** on, then run all cells.
